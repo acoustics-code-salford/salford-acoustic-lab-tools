@@ -37,6 +37,12 @@ def dB(x, type="amplitude", ref=1):
         s = 10
     return s * np.log10(x / ref)
 
+def dBspl(x):
+    return dB(x, type = "amplitude", ref = 2e-5)
+
+def dBw(x):
+    return dB(x, type = "power", ref = 10e-12)
+#TODO: other dBs, dB sum, sum dB bands, leq
 
 # rms
 def rms(x, dim=None):
