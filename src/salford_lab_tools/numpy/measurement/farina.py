@@ -5,12 +5,12 @@
 import math
 
 import numpy as np
-import pandas as pd
 from matplotlib import pyplot as plt
-from scipy.io import wavfile
+from scipy.io import wavfile  # replace with soundfile
 from scipy.signal import butter, fftconvolve, lfilter, resample, resample_poly
 from scipy.signal.windows import hann
-from scipy_sweeps import generate_forward_sine_sweep
+
+from .sine_sweeps import generate_forward_sine_sweep
 
 
 def lin2log(x, fs, duration, upsample):
