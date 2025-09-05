@@ -23,7 +23,7 @@ class WeightingFilter:
 class AWeighting(WeightingFilter):
     def __init__(self, fs):
         self.freqs = list(A_WEIGHTING.keys())
-        self.levels = 10 ** (np.array(list(A_WEIGHTING.values())) / 10)
+        self.levels = 10 ** (np.array(list(A_WEIGHTING.values())) / 20)
         self.levels /= self.levels.max()
         self.filterbank = [
             butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
@@ -35,7 +35,7 @@ class AWeighting(WeightingFilter):
 class CWeighting(WeightingFilter):
     def __init__(self, fs):
         self.freqs = list(C_WEIGHTING.keys())
-        self.levels = 10 ** (np.array(list(C_WEIGHTING.values())) / 10)
+        self.levels = 10 ** (np.array(list(C_WEIGHTING.values())) / 20)
         self.levels /= self.levels.max()
         self.filterbank = [
             butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
@@ -47,7 +47,7 @@ class CWeighting(WeightingFilter):
 class DogWeighting(WeightingFilter):
     def __init__(self, fs):
         self.freqs = list(DOG_WEIGHTING.keys())
-        self.levels = 10 ** (np.array(list(DOG_WEIGHTING.values())) / 10)
+        self.levels = 10 ** (np.array(list(DOG_WEIGHTING.values())) / 20)
         self.levels /= self.levels.max()
         self.filterbank = [
             butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
