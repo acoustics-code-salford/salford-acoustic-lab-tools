@@ -1,5 +1,5 @@
 ## ECMA418-1 (2025) Tonality
-
+## TODO: reference dBs to slt.common.dB
 import numpy as np
 from matplotlib import pyplot as plt
 from scipy.signal import windows
