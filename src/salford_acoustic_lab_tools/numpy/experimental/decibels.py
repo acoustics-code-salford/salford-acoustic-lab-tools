@@ -5,8 +5,15 @@ import numpy as np
 
 @dataclass()
 class dB:
-    def __init__(self, x, reference=2e-5):
-        self.value = 20 * np.log10(np.abs(x) / reference)
+    def __init__(self, x, reference=2e-5, dBtype="amplitude"):
+        self.type = dBtype
+        if dBtype not in ["amplitude", "power"]:
+            raise ValueError("dBtype must be 'amplitude' or 'power'")
+        if dBtype == "power":
+            self.scalar = 10
+        elif dBtype == "amplitude":
+            self.scalar = 20
+        self.value = self.scalar * np.log10(np.abs(x) / reference)
         self.linear = x
         self.reference = reference
 
@@ -15,14 +22,18 @@ class dB:
 
     def __add__(self, other):
         if isinstance(other, dB):
+            if other.type != self.type:
+                raise ValueError("Cannot add dB values of different types")
             return dB(
-                (10 ** (0.05 * self.value) + 10 ** (0.05 * other.value))
+                (10 ** (self.value / self.scalar) + 10 ** (other.value / self.scalar))
                 * self.reference,
                 self.reference,
             )
         else:
-            combined_linear = self.linear + (10 ** (other * 0.05) * self.reference)
-            return dB(combined_linear, self.reference)
+            combined_linear = self.linear + (
+                10 ** (other / self.scalar) * self.reference
+            )
+            return dB(combined_linear, self.reference, self.type)
 
     def __radd__(self, other):
         return self.__add__(other)
@@ -33,16 +44,21 @@ class dB:
                 (10 ** (0.05 * self.value) - 10 ** (0.05 * other.value))
                 * self.reference,
                 self.reference,
+                self.type,
             )
         else:
-            combined_linear = self.linear - (10 ** (other * 0.05) * self.reference)
-            return dB(combined_linear, self.reference)
+            combined_linear = self.linear - (
+                10 ** (other / self.scalar) * self.reference
+            )
+            return dB(combined_linear, self.reference, self.type)
 
     def __rsub__(self, other):
         if isinstance(other, dB):
             return other.__sub__(self)
         else:
-            combined_linear = (10 ** (other * 0.05) * self.reference) - self.linear
+            combined_linear = (
+                10 ** (other / self.scalar) * self.reference
+            ) - self.linear
             return dB(combined_linear, self.reference)
 
     def __mul__(self, other):
