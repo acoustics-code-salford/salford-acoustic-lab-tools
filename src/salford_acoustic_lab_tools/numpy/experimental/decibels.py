@@ -106,8 +106,9 @@ if __name__ == "__main__":
     print(c(), "-", v, " = ", (c - v))
     print(c(), "*", t, " = ", (c * t))
     print("Testing vector behaviour")
-    signal = np.random.normal(0, 0.2, 1000) + np.sin(
-        np.linspace(0, 100 * np.pi * 2, 1000)
+    signal = (
+        np.random.normal(0, 0.2, 1000)
+        + np.sin(np.linspace(0, 100 * np.pi * 2, 1000)) * 0.707
     )
-    k = dB(np.abs(np.fft.rfft(signal)) / len(signal) * 2)
-    print(k.sum(), k.mean(), (k * 2).sum())
+    k = dB(np.abs(np.fft.rfft(signal)) / len(signal) * 2, reference=1)
+    print(k.sum(), k.mean(), (k * 2).sum(), (k * 3).mean())
