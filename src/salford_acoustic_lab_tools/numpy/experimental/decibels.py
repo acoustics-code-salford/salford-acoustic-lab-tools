@@ -1,11 +1,14 @@
 from dataclasses import dataclass, field
 
 import numpy as np
+from matplotlib import pyplot as plt
 
 
 @dataclass()
 class dB:
     def __init__(self, x, reference=2e-5, dBtype="amplitude"):
+        if type(x) == list:
+            x = np.array(x)
         self.type = dBtype
         if dBtype not in ["amplitude", "power"]:
             raise ValueError("dBtype must be 'amplitude' or 'power'")
@@ -69,10 +72,21 @@ class dB:
             return dB(combined_linear, self.reference)
 
     def __repr__(self):
+        if type(self.value) == np.ndarray:
+            return "".join([f"{v:.2f}dB " for v in self.value])
         return f"{self.value:.2f}dB"
 
     def to_linear(self):
         return self.linear
+
+    def __eq__(self, other):
+        if isinstance(other, dB):
+            return self.value == other.value and self.type == other.type
+        else:
+            return self.value == other
+
+    def __array__(self):
+        return np.array(self.value)
 
 
 if __name__ == "__main__":
@@ -87,5 +101,7 @@ if __name__ == "__main__":
     print(c(), "-", v, " = ", (c - v))
     print(c(), "*", t, " = ", (c * t))
     print("Testing vector arithmatic")
-    k = np.array([a, b])
+    k = dB([a.linear, b.linear])
     print((k * t), (k + c))
+    plt.plot(k * t)
+    plt.show()
