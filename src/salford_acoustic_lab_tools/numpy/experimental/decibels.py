@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 import numpy as np
-from matplotlib import pyplot as plt
 
 
 @dataclass()
@@ -88,6 +87,12 @@ class dB:
     def __array__(self):
         return np.array(self.value)
 
+    def sum(self):
+        return dB(np.sum(self.linear), self.reference, self.type)
+
+    def mean(self):
+        return dB(np.mean(self.linear), self.reference, self.type)
+
 
 if __name__ == "__main__":
     a = dB(0.5)
@@ -100,8 +105,9 @@ if __name__ == "__main__":
     print(c(), "+", v, " = ", (c + v))
     print(c(), "-", v, " = ", (c - v))
     print(c(), "*", t, " = ", (c * t))
-    print("Testing vector arithmatic")
-    k = dB([a.linear, b.linear])
-    print((k * t), (k + c))
-    plt.plot(k * t)
-    plt.show()
+    print("Testing vector behaviour")
+    signal = np.random.normal(0, 0.2, 1000) + np.sin(
+        np.linspace(0, 100 * np.pi * 2, 1000)
+    )
+    k = dB(np.abs(np.fft.rfft(signal)) / len(signal) * 2)
+    print(k.sum(), k.mean(), (k * 2).sum())
