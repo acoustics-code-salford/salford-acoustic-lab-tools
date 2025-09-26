@@ -387,7 +387,7 @@ if __name__ == "__main__":
         np.random.normal(0, 0.00000001, 44100)
         + np.sin(np.linspace(0, 2 * np.pi * 1000, 44100)) * 0.001
     )
-    fig, ax = plt.subplots(3, 1)
+    fig, ax = plt.subplots(2, 1)
     spectrum = Spectrum(signal)
     spectrum.plot(ax=ax[0])
     dual_spectrum = Spectrum([signal, signal * 0.2])
@@ -396,5 +396,4 @@ if __name__ == "__main__":
 
     print(spectrum)
     print(dual_spectrum)
-    ax[2].plot(spectrum.impulse_response())
     plt.show()
