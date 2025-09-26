@@ -294,7 +294,10 @@ class Spectrum:
         return self.values
 
     def __repr__(self):
-        return f"Spectrum with {len(self.frequencies)} points from {self.frequencies[0]} Hz to {self.frequencies[-1]} Hz"
+        if len(self.frequencies.shape) > 1:
+            return f"Spectrum with {len(self.frequencies[0,:])} points from {self.frequencies[: , 0]} Hz to {self.frequencies[:, -1]} Hz"
+        else:
+            return f"Spectrum with {len(self.frequencies)} points from {self.frequencies} Hz to {self.frequencies} Hz"
 
     def plot(self, ax=None, grid=True, **kwargs):
         if ax is None:
