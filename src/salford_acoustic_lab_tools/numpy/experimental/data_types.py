@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from itertools import product
 
 import numpy as np
+from matplotlib import pyplot as plt
 
 
 @dataclass()
@@ -261,6 +262,53 @@ class dB:
 
     def mean(self):
         return dB(np.mean(self.linear), self.reference, self.type)
+
+
+@dataclass
+class Spectrum:
+    frequencies: np.ndarray = field(default_factory=lambda: np.array([]))
+    values: dB = field(default_factory=lambda: dB(np.array([])))
+    fs: int = field(default=44100)
+    reference: float = field(default=1.0)
+    dBtype: str = field(default="amplitude")
+
+    def __init__(self, signal, fs=44100, reference=1.0, dBtype="amplitude"):
+
+        if type(signal) == list:
+            values = np.array(values)
+
+        self.frequencies = np.fft.rfftfreq(len(signal), 1 / fs)
+        self.fs = fs
+        self.values = dB(
+            np.fft.rfft(signal) / len(signal) * 2, reference=reference, dBtype=dBtype
+        )
+        self.reference = reference
+        self.dBtype = dBtype
+
+    def to_linear(self):
+        return self.values
+
+    def __repr__(self):
+        return f"Spectrum with {len(self.frequencies)} points from {self.frequencies[0]} Hz to {self.frequencies[-1]} Hz"
+
+    def plot(self, ax=None, grid=True, **kwargs):
+        if ax is None:
+            fig, ax = plt.subplots()
+        xlab = kwargs.pop("xlabel", None)
+        ylab = kwargs.pop("ylabel", None)
+        title = kwargs.pop("title", None)
+        if title is not None:
+            ax.set_title(title)
+        ax.semilogx(self.frequencies, self.values(), **kwargs)
+        if xlab is None:
+            ax.set_xlabel("Frequency (Hz)")
+        if ylab is None:
+            ax.set_ylabel(f"Level ({self.values.type} dB re {self.values.reference})")
+        else:
+            ax.set_ylabel(kwargs.get("ylabel"))
+        if grid is True:
+            ax.grid(True, which="both", ls="--")
+        return ax
 
 
 if __name__ == "__main__":
