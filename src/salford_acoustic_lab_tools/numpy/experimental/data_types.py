@@ -3,6 +3,7 @@ from itertools import product
 
 import numpy as np
 from matplotlib import pyplot as plt
+from scipy.signal import windows
 
 
 @dataclass()
@@ -170,6 +171,7 @@ class dB:
     value: float = field(default=0.0)
     linear: float = field(default=1.0)
     reference: float = field(default=1)
+    shape: tuple = field(default=(0,))
 
     def __init__(self, x, reference=2e-5, dBtype="amplitude"):
         if type(x) == list:
@@ -182,6 +184,10 @@ class dB:
         elif dBtype == "amplitude":
             self.scalar = 20
         self.value = self.scalar * np.log10(np.abs(x) / reference)
+        if type(x) == np.ndarray:
+            self.shape = x.shape
+        else:
+            self.shape = (1,)
         self.linear = x
         self.reference = reference
 
@@ -272,8 +278,11 @@ class Spectrum:
     reference: float = field(default=1.0)
     dBtype: str = field(default="amplitude")
 
-    def __init__(self, signal, fs=44100, reference=1.0, dBtype="amplitude"):
-
+    def __init__(
+        self, signal, fs=44100, reference=1.0, dBtype="amplitude", window=None
+    ):
+        if window == None:
+            window = np.ones(signal.shape)
         if type(signal) == list:
             signal = np.array(signal)
 
@@ -285,7 +294,9 @@ class Spectrum:
             self.frequencies = np.fft.rfftfreq(len(signal), 1 / fs)
         self.fs = fs
         self.values = dB(
-            np.fft.rfft(signal) / len(signal) * 2, reference=reference, dBtype=dBtype
+            np.fft.rfft(signal * window) / len(signal) * 2,
+            reference=reference,
+            dBtype=dBtype,
         )
         self.reference = reference
         self.dBtype = dBtype
@@ -320,6 +331,13 @@ class Spectrum:
         if grid is True:
             ax.grid(True, which="both", ls="--")
         return ax
+
+    # TODO:
+    # def impulse_response(self):
+    #    mag = np.concatenate([self.values.linear, np.flip(self.values.linear)])
+    #    print(mag.shape)
+    #    ejw = np.exp(-1j * np.linspace(-np.pi, np.pi, mag.shape[0]))
+    #    return np.fft.ifft(mag * ejw).real
 
 
 if __name__ == "__main__":
@@ -365,15 +383,18 @@ if __name__ == "__main__":
     print(f"dtype is {i1.dtype} and {i2.dtype}")
 
     print("testing Spectrum Class")
-    signal = np.random.normal(0, 0.001, 44100) + np.sin(
-        np.linspace(0, 2 * np.pi * 1000, 44100)
+    signal = (
+        np.random.normal(0, 0.00000001, 44100)
+        + np.sin(np.linspace(0, 2 * np.pi * 1000, 44100)) * 0.001
     )
-    fig, ax = plt.subplots(2, 1)
+    fig, ax = plt.subplots(3, 1)
     spectrum = Spectrum(signal)
     spectrum.plot(ax=ax[0])
     dual_spectrum = Spectrum([signal, signal * 0.2])
     dual_spectrum.plot(ax=ax[1], label=["original", f"{dB(.2, reference=1)} lower"])
     plt.legend()
-    plt.show()
+
     print(spectrum)
     print(dual_spectrum)
+    ax[2].plot(spectrum.impulse_response())
+    plt.show()
