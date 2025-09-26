@@ -1,0 +1,306 @@
+from dataclasses import dataclass, field
+from itertools import product
+
+import numpy as np
+
+
+@dataclass()
+class Interval:
+    lower_bound: float = field(default=0.0)
+    upper_bound: float = field(default=1.0)
+
+    def __init__(self, lower_bound, upper_bound, dtype="real"):
+        self.dtype = dtype
+        if type(lower_bound) == list:
+            lower_bound = np.array(lower_bound)
+        if type(upper_bound) == list:
+            upper_bound = np.array(upper_bound)
+        if type(lower_bound) == "complex" or type(upper_bound) == type(1 + 1j):
+            self.dtype = "complex"
+        if type(lower_bound) == np.ndarray and type(upper_bound) == np.ndarray:
+            if lower_bound.shape != upper_bound.shape:
+                raise ValueError("Lower and upper bounds must have the same shape")
+            if lower_bound.dtype in [
+                np.complex64,
+                np.complex128,
+            ] or upper_bound.dtype in [np.complex64, np.complex128]:
+                self.dtype = "complex"
+        self.lower_bound = lower_bound
+        self.upper_bound = upper_bound
+        self.width = self.upper_bound - self.lower_bound
+        self.center = (self.lower_bound + self.upper_bound) / 2
+
+    def __post_init__(self):
+        if self.lower_bound >= self.upper_bound:
+            raise ValueError("Interval start must be less than end")
+
+    def __contains__(self, item):
+        return self.lower_bound <= item <= self.upper_bound
+
+    def __repr__(self):
+        return f"[{self.lower_bound}, {self.upper_bound}]"
+
+    def __add__(self, other):
+        if isinstance(other, Interval):
+            if self.dtype != other.dtype:
+                raise ValueError("Cannot add Intervals of different data types")
+            if self.dtype == "real":
+                return Interval(
+                    self.lower_bound + other.lower_bound,
+                    self.upper_bound + other.upper_bound,
+                )
+            elif self.dtype == "complex":
+                return Interval(
+                    (self.lower_bound.real + other.lower_bound.real)
+                    + 1j * (self.lower_bound.imag + other.lower_bound.imag),
+                    (self.upper_bound.real + other.upper_bound.real)
+                    + 1j * (self.upper_bound.imag + other.upper_bound.imag),
+                )
+        else:
+            raise ValueError("Can only add Interval to Interval")
+
+    def __radd__(self, other):
+        return self.__add__(other)
+
+    def __sub__(self, other):
+        if isinstance(other, Interval):
+            if self.dtype != other.dtype:
+                raise ValueError("Cannot add Intervals of different data types")
+            if self.dtype == "real":
+                return Interval(
+                    self.lower_bound - other.upper_bound,
+                    self.upper_bound - other.lower_bound,
+                )
+            elif self.dtype == "complex":
+                return Interval(
+                    (self.lower_bound.real - other.upper_bound.real)
+                    + 1j * (self.lower_bound.imag + other.upper_bound.imag),
+                    (self.upper_bound.real + other.lower_bound.real)
+                    + 1j * (self.upper_bound.imag + other.lower_bound.imag),
+                )
+        else:
+            raise ValueError("Can only subtract Interval from Interval")
+
+    def __rsub__(self, other):
+        if isinstance(other, Interval):
+            return other.__sub__(self)
+        else:
+            raise ValueError("Can only subtract Interval from Interval")
+
+    def __mul__(self, other):
+        if isinstance(other, Interval):
+            if self.dtype != other.dtype:
+                raise ValueError("Cannot add Intervals of different data types")
+            if self.dtype == "real":
+                combinations = [
+                    l * u
+                    for l, u in product(
+                        [self.lower_bound, self.upper_bound],
+                        [other.lower_bound, other.upper_bound],
+                    )
+                ]
+                lower = np.min(combinations, axis=0)
+
+                upper = np.max(combinations, axis=0)
+                return Interval(lower, upper)
+            elif self.dtype == "complex":
+                #    raise NotImplementedError("Complex interval multiplication not implemented")
+                x_r = Interval(self.lower_bound.real, self.upper_bound.real)
+                x_i = Interval(self.lower_bound.imag, self.upper_bound.imag)
+                y_r = Interval(other.lower_bound.real, other.upper_bound.real)
+                y_i = Interval(other.lower_bound.imag, other.upper_bound.imag)
+                a = x_r * y_r - x_i * y_i
+                b = x_r * y_i + x_i * y_r
+                return Interval(
+                    a.lower_bound + 1j * b.lower_bound,
+                    a.upper_bound + 1j * b.upper_bound,
+                )
+
+        else:
+            raise ValueError("Can only multiply Interval by Interval")
+
+    def __rmul__(self, other):
+        return self.__mul__(other)
+
+    def __truediv__(self, other):
+        if isinstance(other, Interval):
+            if self.dtype == "real":
+                if 0 in other:
+                    raise ValueError("Cannot divide by an interval that includes zero")
+                return self.__mul__(
+                    Interval(1 / other.upper_bound, 1 / other.lower_bound)
+                )
+            if self.dtype == "complex":
+                #    raise NotImplementedError("Complex interval division not implemented")
+                x_r = Interval(self.lower_bound.real, self.upper_bound.real)
+                x_i = Interval(self.lower_bound.imag, self.upper_bound.imag)
+                y_r = Interval(other.lower_bound.real, other.upper_bound.real)
+                y_i = Interval(other.lower_bound.imag, other.upper_bound.imag)
+                denom = y_r * y_r + y_i * y_i
+                a = (x_r * y_r + x_i * y_i) / denom
+                b = (x_i * y_r - x_r * y_i) / denom
+                return Interval(
+                    a.lower_bound + 1j * b.lower_bound,
+                    a.upper_bound + 1j * b.upper_bound,
+                )
+        else:
+            raise ValueError("Can only divide Interval by Interval")
+
+    def __eq__(self, other):
+        if isinstance(other, Interval):
+            return (
+                self.lower_bound == other.lower_bound
+                and self.upper_bound == other.upper_bound
+            ) and self.dtype == other.dtype
+        else:
+            return False
+
+    def __array__(self):
+        return np.array([self.lower_bound, self.upper_bound])
+
+    def __getitem__(self, index):
+        return Interval(
+            self.lower_bound[index], self.upper_bound[index], dtype=self.dtype
+        )
+
+
+@dataclass()
+class dB:
+    value: float = field(default=0.0)
+    linear: float = field(default=1.0)
+    reference: float = field(default=1)
+
+    def __init__(self, x, reference=2e-5, dBtype="amplitude"):
+        if type(x) == list:
+            x = np.array(x)
+        self.type = dBtype
+        if dBtype not in ["amplitude", "power"]:
+            raise ValueError("dBtype must be 'amplitude' or 'power'")
+        if dBtype == "power":
+            self.scalar = 10
+        elif dBtype == "amplitude":
+            self.scalar = 20
+        self.value = self.scalar * np.log10(np.abs(x) / reference)
+        self.linear = x
+        self.reference = reference
+
+    def __call__(self):
+        return self.value
+
+    def __add__(self, other):
+        if isinstance(other, dB):
+            if other.type != self.type:
+                raise ValueError("Cannot add dB values of different types")
+            return dB(
+                (10 ** (self.value / self.scalar) + 10 ** (other.value / self.scalar))
+                * self.reference,
+                self.reference,
+            )
+        else:
+            combined_linear = self.linear + (
+                10 ** (other / self.scalar) * self.reference
+            )
+            return dB(combined_linear, self.reference, self.type)
+
+    def __radd__(self, other):
+        return self.__add__(other)
+
+    def __sub__(self, other):
+        if isinstance(other, dB):
+            return dB(
+                (10 ** (0.05 * self.value) - 10 ** (0.05 * other.value))
+                * self.reference,
+                self.reference,
+                self.type,
+            )
+        else:
+            combined_linear = self.linear - (
+                10 ** (other / self.scalar) * self.reference
+            )
+            return dB(combined_linear, self.reference, self.type)
+
+    def __rsub__(self, other):
+        if isinstance(other, dB):
+            return other.__sub__(self)
+        else:
+            combined_linear = (
+                10 ** (other / self.scalar) * self.reference
+            ) - self.linear
+            return dB(combined_linear, self.reference)
+
+    def __mul__(self, other):
+        if isinstance(other, dB):
+            raise ValueError("Cannot multiply two dB values")
+        else:
+            combined_linear = self.linear * other
+            return dB(combined_linear, self.reference)
+
+    def __matmul__(self, other):
+        print("no matmul for dBs")
+        return other
+
+    def __repr__(self):
+        if type(self.value) == np.ndarray:
+            return "".join([f"{v:.2f}dB " for v in self.value])
+        return f"{self.value:.2f}dB"
+
+    def to_linear(self):
+        return self.linear
+
+    def __eq__(self, other):
+        if isinstance(other, dB):
+            return self.value == other.value and self.type == other.type
+        else:
+            return self.value == other
+
+    def __array__(self):
+        return np.array(self.value)
+
+    def sum(self):
+        return dB(np.sum(self.linear), self.reference, self.type)
+
+    def mean(self):
+        return dB(np.mean(self.linear), self.reference, self.type)
+
+
+if __name__ == "__main__":
+    a = dB(0.5)
+    b = dB(0.5)
+    c = a + b
+    v = 65.0
+    t = 2
+    print("Testing dB class")
+    print(a(), "+", b(), "=", c)
+    print(c(), "+", v, " = ", (c + v))
+    print(c(), "-", v, " = ", (c - v))
+    print(c(), "*", t, " = ", (c * t))
+    print("Testing vector behaviour")
+    signal = (
+        np.random.normal(0, 0.2, 1000)
+        + np.sin(np.linspace(0, 100 * np.pi * 2, 1000)) * 0.707
+    )
+    k = dB(np.abs(np.fft.rfft(signal)) / len(signal) * 2, reference=1)
+    print(k.sum(), k.mean(), (k * 2).sum(), (k * 3).mean())
+
+    print("\nTesting Interval class")
+    i1 = Interval(1, 2)
+    i2 = Interval(3, 4)
+    print("i1 =", i1)
+    print("i2 =", i2)
+    print("i1 + i2 =", i1 + i2)
+    print("i1 - i2 =", i1 - i2)
+    print("i1 * i2 =", i1 * i2)
+    print("i1 / i2 =", i1 / i2)
+    print("i1 == i2 ?", i1 == i2)
+    print(f"dtype is {i1.dtype} and {i2.dtype}")
+
+    i1 = Interval([1 + 1j], [2 + 8j])
+    i2 = Interval(3 + 1j, 4 + 0.5j)
+    print("i1 =", i1)
+    print("i2 =", i2)
+    print("i1 + i2 =", i1 + i2)
+    print("i1 - i2 =", i1 - i2)
+    print("i1 * i2 =", i1 * i2)
+    print("i1 / i2 =", i1 / i2)
+    print("i1 == i2 ?", i1 == i2)
+    print(f"dtype is {i1.dtype} and {i2.dtype}")
