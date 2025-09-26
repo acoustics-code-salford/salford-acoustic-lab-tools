@@ -295,9 +295,9 @@ class Spectrum:
 
     def __repr__(self):
         if len(self.frequencies.shape) > 1:
-            return f"Spectrum with {len(self.frequencies[0,:])} points from {self.frequencies[: , 0]} Hz to {self.frequencies[:, -1]} Hz"
+            return f"Spectrum with {self.frequencies.shape[1]} points from {self.frequencies[0, 0]} Hz to {self.frequencies[0, -1]} Hz"
         else:
-            return f"Spectrum with {len(self.frequencies)} points from {self.frequencies} Hz to {self.frequencies} Hz"
+            return f"Spectrum with {len(self.frequencies)} points from {self.frequencies[0]} Hz to {self.frequencies[-1]} Hz"
 
     def plot(self, ax=None, grid=True, **kwargs):
         if ax is None:
@@ -375,3 +375,5 @@ if __name__ == "__main__":
     dual_spectrum.plot(ax=ax[1], label=["original", f"{dB(.2, reference=1)} lower"])
     plt.legend()
     plt.show()
+    print(spectrum)
+    print(dual_spectrum)
