@@ -275,9 +275,14 @@ class Spectrum:
     def __init__(self, signal, fs=44100, reference=1.0, dBtype="amplitude"):
 
         if type(signal) == list:
-            values = np.array(values)
+            signal = np.array(signal)
 
-        self.frequencies = np.fft.rfftfreq(len(signal), 1 / fs)
+        if len(signal.shape) > 1:
+            self.frequencies = np.array(
+                [np.fft.rfftfreq(len(s), 1 / fs) for s in signal]
+            )
+        else:
+            self.frequencies = np.fft.rfftfreq(len(signal), 1 / fs)
         self.fs = fs
         self.values = dB(
             np.fft.rfft(signal) / len(signal) * 2, reference=reference, dBtype=dBtype
@@ -299,7 +304,10 @@ class Spectrum:
         title = kwargs.pop("title", None)
         if title is not None:
             ax.set_title(title)
-        ax.semilogx(self.frequencies, self.values(), **kwargs)
+        if len(self.values().shape) >= 2:
+            ax.semilogx(self.frequencies.T, self.values().T, **kwargs)
+        else:
+            ax.semilogx(self.frequencies, self.values(), **kwargs)
         if xlab is None:
             ax.set_xlabel("Frequency (Hz)")
         if ylab is None:
@@ -352,3 +360,15 @@ if __name__ == "__main__":
     print("i1 / i2 =", i1 / i2)
     print("i1 == i2 ?", i1 == i2)
     print(f"dtype is {i1.dtype} and {i2.dtype}")
+
+    print("testing Spectrum Class")
+    signal = np.random.normal(0, 0.001, 44100) + np.sin(
+        np.linspace(0, 2 * np.pi * 1000, 44100)
+    )
+    fig, ax = plt.subplots(2, 1)
+    spectrum = Spectrum(signal)
+    spectrum.plot(ax=ax[0])
+    dual_spectrum = Spectrum([signal, signal * 0.2])
+    dual_spectrum.plot(ax=ax[1], label=["original", f"{dB(.2, reference=1)} lower"])
+    plt.legend()
+    plt.show()
