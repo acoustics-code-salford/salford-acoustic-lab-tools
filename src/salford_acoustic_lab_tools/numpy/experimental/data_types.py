@@ -5,6 +5,18 @@ import numpy as np
 from matplotlib import pyplot as plt
 from scipy.signal import windows
 
+reference_levels = {
+    "dBSPL": 2e-5,
+    "dBspl": 2e-5,
+    "dBW": 10e-12,
+    "dBw": 10e-12,
+    "dBu": 0.775,
+    "dBV": 1.0,
+    "dBv": 1.0,
+    "dBz": 1.0,
+    "dBZ": 1.0,
+}
+
 
 @dataclass()
 class Interval:
@@ -177,19 +189,29 @@ class dB:
         if type(x) == list:
             x = np.array(x)
         self.type = dBtype
-        if dBtype not in ["amplitude", "power"]:
+        self.unit = "dB"
+        if dBtype in ["dBz", "dBZ", "dBSPL", "dBspl", "dBV", "dBv", "dBu"]:
+            self.unit = dBtype
+            self.type = "amplitude"
+            self.reference = reference_levels[dBtype]
+        elif dBtype in ["dBw", "dBW"]:
+            self.unit = dBtype
+            self.type = "power"
+            self.reference = reference_levels[dBtype]
+        else:
+            self.reference = reference
+        if self.type not in ["amplitude", "power"]:
             raise ValueError("dBtype must be 'amplitude' or 'power'")
-        if dBtype == "power":
+        if self.type == "power":
             self.scalar = 10
-        elif dBtype == "amplitude":
+        elif self.type == "amplitude":
             self.scalar = 20
-        self.value = self.scalar * np.log10(np.abs(x) / reference)
+        self.value = self.scalar * np.log10(np.abs(x) / self.reference)
         if type(x) == np.ndarray:
             self.shape = x.shape
         else:
             self.shape = (1,)
         self.linear = x
-        self.reference = reference
 
     def __call__(self):
         return self.value
@@ -198,33 +220,49 @@ class dB:
         if isinstance(other, dB):
             if other.type != self.type:
                 raise ValueError("Cannot add dB values of different types")
-            return dB(
-                (10 ** (self.value / self.scalar) + 10 ** (other.value / self.scalar))
-                * self.reference,
+            if self.type == "amplitude":
+                combined_linear = np.sqrt(self.linear**2 + other.linear**2)
+            elif self.type == "power":
+                combined_linear = self.linear**2 + other.linear**2
+            output = dB(
+                combined_linear,
                 self.reference,
+                dBtype=self.type,
             )
+            output.unit = self.unit
+            return output
         else:
-            combined_linear = self.linear + (
-                10 ** (other / self.scalar) * self.reference
+            if self.type == "amplitude":
+                combined_linear = np.sqrt(
+                    self.linear**2 + (10 ** (other / 20) * self.reference)
+                )
+            elif self.type == "power":
+                combined_linear = self.linear + (10 ** (other / 10) * self.reference)
+            output = dB(
+                combined_linear,
+                reference=self.reference,
+                dBtype=self.type,
             )
-            return dB(combined_linear, self.reference, self.type)
+            output.unit = self.unit
+            return output
 
     def __radd__(self, other):
         return self.__add__(other)
 
     def __sub__(self, other):
-        if isinstance(other, dB):
-            return dB(
-                (10 ** (0.05 * self.value) - 10 ** (0.05 * other.value))
-                * self.reference,
-                self.reference,
-                self.type,
-            )
-        else:
-            combined_linear = self.linear - (
-                10 ** (other / self.scalar) * self.reference
-            )
-            return dB(combined_linear, self.reference, self.type)
+        return self.__add__(-other)
+        # if isinstance(other, dB):
+        #    return dB(
+        #        (10 ** (0.05 * self.value) - 10 ** (0.05 * other.value))
+        #        * self.reference,
+        #        self.reference,
+        #        self.type,
+        #    )
+        # else:
+        #    combined_linear = self.linear - (
+        #        10 ** (other / self.scalar) * self.reference
+        #    )
+        #    return dB(combined_linear, self.reference, self.type)
 
     def __rsub__(self, other):
         if isinstance(other, dB):
@@ -249,7 +287,7 @@ class dB:
     def __repr__(self):
         if type(self.value) == np.ndarray:
             return "".join([f"{v:.2f}dB " for v in self.value])
-        return f"{self.value:.2f}dB"
+        return f"{self.value:.2f}{self.unit}"
 
     def to_linear(self):
         return self.linear
@@ -269,6 +307,23 @@ class dB:
     def mean(self):
         return dB(np.mean(self.linear), self.reference, self.type)
 
+    def copy(self):
+        out = dB(self.linear, reference=self.reference, dBtype=self.type)
+        out.unit = self.unit
+        return out
+
+    def __neg__(self):
+        out = self.copy()
+        out.value = -out()
+        out.linear = -out.linear
+        return out
+
+    def __pos__(self):
+        out = self.copy()
+        out.value = out() * np.sign(out())
+        out.linear = out.linear * np.sign(out.linear)
+        return out
+
 
 @dataclass
 class Spectrum:
@@ -281,6 +336,8 @@ class Spectrum:
     def __init__(
         self, signal, fs=44100, reference=1.0, dBtype="amplitude", window=None
     ):
+        if type(signal) == list:
+            signal = np.array(signal)
         if window == None:
             window = np.ones(signal.shape)
         if type(signal) == list:
@@ -384,7 +441,7 @@ if __name__ == "__main__":
 
     print("testing Spectrum Class")
     signal = (
-        np.random.normal(0, 0.00000001, 44100)
+        np.random.normal(0, 0.01, 44100)
         + np.sin(np.linspace(0, 2 * np.pi * 1000, 44100)) * 0.001
     )
     fig, ax = plt.subplots(2, 1)
