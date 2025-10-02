@@ -281,8 +281,32 @@ class dB:
             return dB(combined_linear, self.reference)
 
     def __matmul__(self, other):
-        print("no matmul for dBs")
-        return other
+        if isinstance(other, dB):
+            if other.type != self.type:
+                raise ValueError("Cannot add dB values of different types")
+            if self.type == "amplitude":
+                combined_linear = self.linear**2 + other.linear**2
+            elif self.type == "power":
+                combined_linear = self.linear**2 + other.linear**2
+            output = dB(
+                combined_linear,
+                self.reference,
+                dBtype=self.type,
+            )
+            output.unit = self.unit
+            return output
+        else:
+            if self.type == "amplitude":
+                combined_linear = self.linear**2 + (10 ** (other / 20) * self.reference)
+            elif self.type == "power":
+                combined_linear = self.linear + (10 ** (other / 10) * self.reference)
+            output = dB(
+                combined_linear,
+                reference=self.reference,
+                dBtype=self.type,
+            )
+            output.unit = self.unit
+            return output
 
     def __repr__(self):
         if type(self.value) == np.ndarray:
