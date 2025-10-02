@@ -37,12 +37,17 @@ def dB(x, type="amplitude", ref=1):
         s = 10
     return s * np.log10(x / ref)
 
+
 def dBspl(x):
-    return dB(x, type = "amplitude", ref = 2e-5)
+    return dB(x, type="amplitude", ref=2e-5)
+
 
 def dBw(x):
-    return dB(x, type = "power", ref = 10e-12)
-#TODO: other dBs, dB sum, sum dB bands, leq
+    return dB(x, type="power", ref=10e-12)
+
+
+# TODO: other dBs, dB sum, sum dB bands, leq
+
 
 # rms
 def rms(x, dim=None):
@@ -109,3 +114,21 @@ def spectrum_to_third_octave(
         return third_oct
     else:
         return round(fc, 1), third_octave
+
+
+def unwrap(phase):
+    """
+    Unwraps the phase along the last dimension.
+
+    Args:
+        phase (arraylike): Input tensor containing wrapped phase values in radians.
+
+    Returns:
+        arraylike: Unwrapped phase values.
+    """
+    diff = np.diff(phase, axis=-1)
+    jumps = (diff > (0.5 * np.pi)) ^ (diff < -(0.5 * np.pi))
+    correction = np.cumsum(jumps * (-1 * np.pi), axis=-1)
+    unwrapped_phase = np.concatenate([phase[:1], phase[1:] + correction], axis=-1)
+
+    return unwrapped_phase

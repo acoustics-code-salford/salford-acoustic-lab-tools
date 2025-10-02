@@ -1,7 +1,28 @@
 import numpy as np
-from scipy.signal import resample
+from scipy.signal import hilbert, resample
 
-from ..common.common_functions import dB
+from ..common.common_functions import dB, unwrap
+
+
+def moore_glasberg(x, c=1, a=0.02, threshold=2e-5):
+    p0 = 2e-5
+    return c * ((x**2 / p0**2) ** a - (threshold**2 / p0**2) ** a)
+
+
+def instantaneous_frequency(x, fs=16000):
+    """
+    Compute the instantaneous frequency of a signal using the Hilbert transform.
+
+    Args:
+        x (torch.Tensor): Input signal tensor.
+
+    Returns:
+        torch.Tensor: Instantaneous frequency of the input signal.
+    """
+    x = hilbert(x)
+    x = unwrap(np.angle(x))
+    x = (fs / (2 * np.pi)) * np.diff(x, n=1, axis=-1)
+    return np.abs(x)
 
 
 def spectral_slope(
@@ -47,7 +68,7 @@ def spectral_centroid(x, fs=48000):
 
 
 if __name__ == "__main__":
-    from salford_acoustic_lab_tools.numpy.common.common_functions import dB
+    from salford_acoustic_lab_tools.common.common_functions import dB
 
     fs = 48000
     l = int(0.5 * fs)
