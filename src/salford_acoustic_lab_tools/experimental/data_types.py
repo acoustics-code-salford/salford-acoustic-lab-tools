@@ -13,8 +13,7 @@ reference_levels = {
     "dBu": 0.775,
     "dBV": 1.0,
     "dBv": 1.0,
-    "dBz": 1.0,
-    "dBZ": 1.0,
+    "dBFS": 1.0,
 }
 
 
@@ -190,7 +189,7 @@ class dB:
             x = np.array(x)
         self.type = dBtype
         self.unit = "dB"
-        if dBtype in ["dBz", "dBZ", "dBSPL", "dBspl", "dBV", "dBv", "dBu"]:
+        if dBtype in ["dBFS", "dBSPL", "dBspl", "dBV", "dBv", "dBu"]:
             self.unit = dBtype
             self.type = "amplitude"
             self.reference = reference_levels[dBtype]
