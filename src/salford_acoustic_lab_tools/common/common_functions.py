@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy.io import loadmat as scipy_loadmat
-from h5py import File as h5py_File
+import h5py
 
 # dB
 def dB(x, type="amplitude", ref=1):
@@ -138,18 +138,34 @@ def unwrap(phase):
 def loadmat(path):
     try:
         return scipy_loadmat(path)
-    except Exception as e:
-        if "HDF5" in str(e):
-            with h5py_File(path, "r") as f:
-                def _recursively_load_dict_contents(h5file, key):
-                    ans = {}
-                    for k, v in h5file[key].items():
-                        if isinstance(v, h5py_File):
-                            ans[k] = _recursively_load_dict_contents(h5file, key + "/" + k)
-                        else:
-                            ans[k] = np.array(v)
-                    return ans
+    except NotImplementedError as e:
+        try:
+            with h5py.File(path, "r") as f:
+                def _recursively_load(h5obj):
+                    # Datasets -> numpy arrays
+                    if isinstance(h5obj, h5py.Dataset):
+                        try:
+                            return h5obj[()]
+                        except Exception:
+                            return np.array(h5obj)
+                    # Groups / File -> dict
+                    if isinstance(h5obj, (h5py.Group, h5py.File)):
+                        out = {}
+                        for k, v in h5obj.items():
+                            out[k] = _recursively_load(v)
+                        # include attributes
+                        if getattr(h5obj, "attrs", None):
+                            for ak, av in h5obj.attrs.items():
+                                out[f"@attr_{ak}"] = np.array(av)
+                        return out
+                    # Fallback
+                    return np.array(h5obj)
 
-                return _recursively_load_dict_contents(f, "/")
-        else:
+                result = {}
+                for key in f.keys():
+                    result[key] = _recursively_load(f[key])
+                return result
+        except Exception:
+            # If h5py also fails, re-raise the original scipy error to keep
+            # the helpful message.
             raise e

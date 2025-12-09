@@ -4,6 +4,12 @@ from scipy.signal import butter, filtfilt, hilbert
 
 from ..feature_extraction.spectral_features import instantaneous_frequency
 
+def gcc_delay(x, y):
+    x = np.fft.fft(x)
+    y = np.fft.fft(y)
+    R = x * np.conj(y)
+    R /= np.abs(R) + 1e-10
+    return np.fft.ifft(R).real    
 
 @njit()
 def crest_factor(x):
