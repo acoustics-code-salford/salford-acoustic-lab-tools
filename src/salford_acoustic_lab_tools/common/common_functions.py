@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
-
+from scipy.io import loadmat as scipy_loadmat
+from h5py import File as h5py_File
 
 # dB
 def dB(x, type="amplitude", ref=1):
@@ -132,3 +133,23 @@ def unwrap(phase):
     unwrapped_phase = np.concatenate([phase[:1], phase[1:] + correction], axis=-1)
 
     return unwrapped_phase
+
+
+def loadmat(path):
+    try:
+        return scipy_loadmat(path)
+    except Exception as e:
+        if "HDF5" in str(e):
+            with h5py_File(path, "r") as f:
+                def _recursively_load_dict_contents(h5file, key):
+                    ans = {}
+                    for k, v in h5file[key].items():
+                        if isinstance(v, h5py_File):
+                            ans[k] = _recursively_load_dict_contents(h5file, key + "/" + k)
+                        else:
+                            ans[k] = np.array(v)
+                    return ans
+
+                return _recursively_load_dict_contents(f, "/")
+        else:
+            raise e

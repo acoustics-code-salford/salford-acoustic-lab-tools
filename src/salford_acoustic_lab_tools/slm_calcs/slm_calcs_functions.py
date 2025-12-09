@@ -1,7 +1,7 @@
 import numpy as np
 from acoustics.standards import iec_61672_1_2013
-import weighting_filters
-import common
+from salford_acoustic_lab_tools import weighting_filters
+from salford_acoustic_lab_tools import common
 
 def time_weighting(pressure, fs, averaging="fast", method="acoustics_module"):
     if averaging=="fast":
