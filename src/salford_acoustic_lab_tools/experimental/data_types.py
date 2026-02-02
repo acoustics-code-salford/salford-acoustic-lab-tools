@@ -324,11 +324,11 @@ class dB:
     def __array__(self):
         return np.array(self.value)
 
-    def sum(self):
-        return dB(np.sum(self.linear), self.reference, self.type)
+    def sum(self, axis = None):
+        return dB(np.sum(self.linear, axis = axis), self.reference, self.type)
 
-    def mean(self):
-        return dB(np.mean(self.linear), self.reference, self.type)
+    def mean(self, axis = None):
+        return dB(np.mean(self.linear, axis = None), self.reference, self.type)
 
     def copy(self):
         out = dB(self.linear, reference=self.reference, dBtype=self.type)
