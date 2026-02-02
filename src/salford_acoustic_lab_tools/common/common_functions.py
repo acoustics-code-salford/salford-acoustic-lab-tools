@@ -114,7 +114,7 @@ def spectrum_to_third_octave(
         third_oct.index = ["Frequency", "SPL", "SPL dB"]
         return third_oct
     else:
-        return round(fc, 1), third_octave
+        return np.round(fc, 1), np.array(third_octave).squeeze()
 
 
 def unwrap(phase):
@@ -127,12 +127,8 @@ def unwrap(phase):
     Returns:
         arraylike: Unwrapped phase values.
     """
-    diff = np.diff(phase, axis=-1)
-    jumps = (diff > (0.5 * np.pi)) ^ (diff < -(0.5 * np.pi))
-    correction = np.cumsum(jumps * (-1 * np.pi), axis=-1)
-    unwrapped_phase = np.concatenate([phase[:1], phase[1:] + correction], axis=-1)
 
-    return unwrapped_phase
+    return np.unwrap(phase, axis=-1)
 
 
 def loadmat(path):
