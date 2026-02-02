@@ -1,6 +1,6 @@
 import numpy as np
 from scipy import fft, integrate, io, signal
-
+from tqdm import tqdm
 fast_time_constant = 0.125
 slow_time_constant = 1
 p0 = 2 * 10**-5
@@ -42,8 +42,8 @@ def dB2lin(x):
     return 10 ** (np.abs(x) / 20)
 
 
-def time_weighted_average(input_vector, time_constant):
-    t = int(s_to_samples(np.pi * time_constant, FS))
+def time_weighted_average(input_vector, time_constant, fs):
+    t = int(s_to_samples(np.pi * time_constant, fs))
     kernel = np.exp(-np.linspace(0, np.e, t))[::-1]
     x = input_vector**2
     return np.array(
@@ -55,49 +55,53 @@ def time_weighted_average(input_vector, time_constant):
     ) / (0.5 * (t + 1))
 
 
-def time_weighted_average_iir(input_vector, time_constant):
-    b, a = signal.butter(1, 1 / (2 * np.pi * time_constant), fs=FS)
+def time_weighted_average_iir(input_vector, time_constant, fs):
+    try:
+        b, a = signal.butter(1, 1 / (2 * np.pi * time_constant * fs), btype="low")
+        
+    except ValueError as e:
+        print(e)
     return signal.lfilter(b, a, np.abs(input_vector**2))
 
 
-def time_weighted_average_conv(input_vector, time_constant):
-    t = int(s_to_samples(np.pi * time_constant, FS))
+def time_weighted_average_conv(input_vector, time_constant, fs):
+    t = int(s_to_samples(np.pi * time_constant, fs))
     kernel = np.exp(-np.linspace(0, np.e, t))
     x = input_vector**2
     return signal.convolve(kernel, x, method="fft") / (0.5 * (t + 1))
 
 
-def lzf(input_vector):
-    return dB(time_weighted_average(input_vector, fast_time_constant), p0**2) + 1.5
+def lzf(input_vector, fs):
+    return dB(1e-10+time_weighted_average(input_vector, fast_time_constant, fs), p0**2) 
 
 
-def lzf_iir(input_vector):
-    return dB(time_weighted_average_iir(input_vector, fast_time_constant), p0**2)
+def lzf_iir(input_vector, fs):
+    return dB(time_weighted_average_iir(input_vector, fast_time_constant, fs), p0**2)
 
 
-def lzf_conv(input_vector):
-    return dB(time_weighted_average_conv(input_vector, fast_time_constant), p0**2) + 1.5
+def lzf_conv(input_vector, fs):
+    return dB(time_weighted_average_conv(input_vector, fast_time_constant, fs), p0**2)
 
 
-def laf(input_vector):
-    a_weighted_input = signal.lfilter(a_weight[0], a_weight[1], input_vector)
-    return dB(time_weighted_average(a_weighted_input, fast_time_constant), p0**2)
+#def laf(input_vector):
+#    a_weighted_input = signal.lfilter(a_weight[0], a_weight[1], input_vector)
+#    return dB(time_weighted_average(a_weighted_input, fast_time_constant), p0**2)
 
 
-def lk9f(input_vector):
-    k9_weighted_input = signal.lfilter(k9_weight[0], k9_weight[1], input_vector)
-    return dB(time_weighted_average(k9_weighted_input, fast_time_constant), p0**2)
+#def lk9f(input_vector):
+#    k9_weighted_input = signal.lfilter(k9_weight[0], k9_weight[1], input_vector)
+#    return dB(time_weighted_average(k9_weighted_input, fast_time_constant), p0**2)
 
 
-def lzs(input_vector):
-    return dB(time_weighted_average_iir(input_vector, slow_time_constant))
+def lzs(input_vector, fs):
+    return dB(time_weighted_average_iir(input_vector, slow_time_constant, fs))
 
 
-def las(input_vector):
-    a_weighted_input = signal.lfilter(a_weight[0], a_weight[1], input_vector)
-    return dB(time_weighted_average_iir(a_weighted_input, slow_time_constant))
-
-
-def lk9s(input_vector):
-    k9_weighted_input = signal.lfilter(k9_weight[0], k9_weight[1], input_vector)
-    return dB(time_weighted_average_iir(k9_weighted_input, slow_time_constant))
+#def las(input_vector):
+#    a_weighted_input = signal.lfilter(a_weight[0], a_weight[1], input_vector)
+#    return dB(time_weighted_average_iir(a_weighted_input, slow_time_constant))
+#
+#
+#def lk9s(input_vector):
+#    k9_weighted_input = signal.lfilter(k9_weight[0], k9_weight[1], input_vector)
+#    return dB(time_weighted_average_iir(k9_weighted_input, slow_time_constant))
