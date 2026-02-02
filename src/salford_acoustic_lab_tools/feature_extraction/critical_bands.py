@@ -11,6 +11,12 @@ def bark(f, method="bark"):
     else:
         raise ValueError(f"method {method} not supported")
 
+def inverse_bark(z, method = "wang"):
+    if "wang":
+        return 600 * np.sinh(z / 6)
+    else:
+        raise ValueError(f"method {method} not supported")
+
 
 def critical_band_width(f0):
     return 25 + 75 * (1 + 1.4 * (f0 / 1000) ** 2) ** 0.69

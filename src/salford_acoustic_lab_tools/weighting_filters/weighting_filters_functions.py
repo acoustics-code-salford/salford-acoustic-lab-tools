@@ -1,8 +1,29 @@
 import numpy as np
 from scipy.signal import butter, sosfilt
-
+from ..feature_extraction import critical_bands as cb
 from .weightings import A_WEIGHTING, C_WEIGHTING, DOG_WEIGHTING
 
+class ThirdOctaveFilterbank:
+    def __init__(self, fs):
+
+        self.freqs = list(A_WEIGHTING.keys())
+        self.levels = 1
+        self.filterbank = [
+            butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
+            for f in self.freqs
+        ]
+
+    def calculate_bands(self, fc, fs):
+        fd = 10**0.05
+        f_upper = fc * fd
+        f_lower = fc / fd
+        return f_lower / fs * 2, f_upper / fs * 2
+
+    def filter(self, x):
+        return np.array([sosfilt(b, x) for b in self.filterbank])        
+
+    def __call__(self, x):
+        return self.filter(x)
 
 class WeightingFilter:
     def __init__(self):
@@ -19,7 +40,26 @@ class WeightingFilter:
             [sosfilt(b, x) * g for b, g in zip(self.filterbank, self.levels)], axis=0
         )
 
+    def __call__(self, x):
+        return self.filter(x)
+    
+class CriticalBandFilter(WeightingFilter):
+    def __init__(self, fs, min_bark = 1, max_bark = 25, bark_width = .5):
+        self.barks = np.arange(min_bark, max_bark, bark_width)
+        self.frequencies = cb.inverse_bark(self.barks)
+        self.lower_frequencies, self.bandwidths, self.upper_frequencies = np.array([cb.critical_band(f) for f in self.frequencies]).T
+        self.filterbank = [
+            butter(1, (l/fs*2, u/ fs * 2), btype="band", output="sos")
+            for l, u in zip(self.lower_frequencies, self.upper_frequencies)
+        ]
+        self.levels = np.ones(self.frequencies.shape)
 
+    def calculate_bands(self, min_bark, max_bark):
+        raise(f"band calculation is not implemented as a member function for {self}")
+    
+    def filter(self, x):
+        return np.array([sosfilt(b, x) * g for b, g in zip(self.filterbank, self.levels)])
+        
 class AWeighting(WeightingFilter):
     def __init__(self, fs):
         self.freqs = list(A_WEIGHTING.keys())
@@ -29,7 +69,7 @@ class AWeighting(WeightingFilter):
             butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
             for f in self.freqs
         ]
-        self.Super().__init__()
+        #self.Super().__init__()
 
 
 class CWeighting(WeightingFilter):
