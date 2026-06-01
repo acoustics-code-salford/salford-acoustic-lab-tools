@@ -44,10 +44,13 @@ class WeightingFilter:
         return self.filter(x)
     
 class CriticalBandFilter(WeightingFilter):
-    def __init__(self, fs, min_bark = 1, max_bark = 25, bark_width = .5):
-        self.barks = np.arange(min_bark, max_bark, bark_width)
+    def __init__(self, fs, min_bark = 1, max_bark = 25, bark_width = 1):
+        self.barks = np.arange(min_bark+ bark_width/2, max_bark+ bark_width/2, bark_width)
         self.frequencies = cb.inverse_bark(self.barks)
-        self.lower_frequencies, self.bandwidths, self.upper_frequencies = np.array([cb.critical_band(f) for f in self.frequencies]).T
+        #self.lower_frequencies, self.bandwidths, self.upper_frequencies = np.array([cb.critical_band(f) for f in self.frequencies]).T
+        self.lower_frequencies = cb.inverse_bark(self.barks - bark_width)
+        self.upper_frequencies = cb.inverse_bark(self.barks + bark_width)
+        
         self.filterbank = [
             butter(1, (l/fs*2, u/ fs * 2), btype="band", output="sos")
             for l, u in zip(self.lower_frequencies, self.upper_frequencies)
@@ -60,6 +63,7 @@ class CriticalBandFilter(WeightingFilter):
     def filter(self, x):
         return np.array([sosfilt(b, x) * g for b, g in zip(self.filterbank, self.levels)])
         
+
 class AWeighting(WeightingFilter):
     def __init__(self, fs):
         self.freqs = list(A_WEIGHTING.keys())

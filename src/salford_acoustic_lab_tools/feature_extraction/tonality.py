@@ -64,9 +64,15 @@ def tnr(x, freqs, method="integral", tone_width=1):
                     spectrum_band[(k + tone_width + 1) :],
                 ]
             )
-            L_n = np.trapezoid(n) / (len(n))
+            try:
+            	L_n = np.trapezoid(n) / (len(n))
+            except AttributeError:
+            	L_n = np.trapz(n) / len(n)
             if len(l) == len(fb):
-                l_t = np.trapezoid(l) / len(l)
+                try:
+                    l_t = np.trapezoid(l) / len(l)
+                except AttributeError:
+            	    l_t = np.trapz(l) / len(l)
                 # l_t = np.clip(l_t, a_min=2e-32, a_max = None)
                 Lt.append(l_t)
                 Ln.append(L_n)
