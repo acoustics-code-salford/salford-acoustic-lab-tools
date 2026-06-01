@@ -28,7 +28,7 @@ def poisson_reverb(t60, fs, length, density=1, ambisonic=True, noisy=True):
 
 
 if __name__ == "__main__":
-    rv = poisson_reverb(t60=1.250, fs=48000, length=1, density=0.1)
+    rv = poisson_reverb(t60=0.750, fs=48000, length=1, density=0.05)
     b, a = butter(
         1, 1000 / (48000 / 2), btype="low"
     )  # this for basic frequency dependence
