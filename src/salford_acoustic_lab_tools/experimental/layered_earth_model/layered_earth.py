@@ -1,6 +1,6 @@
 import numpy as np
 from matplotlib import pyplot as plt
-
+from scipy.signal import convolve
 
 FREQ_RESOLUTION = 128
 
@@ -171,11 +171,11 @@ class Silt(ElasticMaterial):
 
 class Clay(ElasticMaterial):
     def __init__(self):
-        self.E_range = (2.0, 250.0)
+        self.E_range = (1e6, 250e9)
         self.ηλ_range = (0.03, 0.25)
         self.v_range = (0.1, 0.5)
         self.ημ_range = (0.08, 0.25)
-        self.ρ_range = (2, 2.5)
+        self.ρ_range = (2e2, 2.5e3)
         self.k_range = (1.6e3, 1.8e3)
         self.intrinsic_damping_range = (1.255e-3, 0.1)
         super().__init__(
@@ -226,7 +226,7 @@ def shear_path_loss(material, order, distance, depth=1):
     )
 
 
-def characteristic_imedance(ρ, c, S):
+def characteristic_impedance(ρ, c, S):
     return (ρ * c) / S
 
 
@@ -235,7 +235,7 @@ def particle_velocity(pressure, ρ, c):
 
 
 def transfer_matrix_loss_longitudinal(signal, material, f, distance, depth=1):
-    z = characteristic_imedance(material.ρ, material.c_l, depth)
+    z = characteristic_impedance(material.ρ, material.c_l, depth)
     distance = float(distance)
     T = np.array(
         [
@@ -295,6 +295,10 @@ def generate_impulse_response(
     ir_len=5,
     impulse_width=10,
 ):
+    decay = np.exp(-np.linspace(0, ir_len, int(sample_rate * ir_len)) / (ir_len / 5) / material.intrinsic_damping)
+    resonance_g = 0# 1.1 * np.cos(np.linspace(0, 2 * np.pi * ir_len, int(sample_rate * ir_len)) * (188)) * decay
+    resonance_l = resonance_g+(np.cos(np.linspace(0, 2 * np.pi * ir_len, int(sample_rate * ir_len)) * (material.c_l/depth)) * decay) 
+    resonance_s = resonance_g+(np.cos(np.linspace(0, 2 * np.pi * ir_len, int(sample_rate * ir_len)) * (material.c_s/depth)) * decay) 
     d_l = [
         longitudinal_path_delay(material, i, distance, depth)
         for i in range(num_paths)
@@ -318,13 +322,13 @@ def generate_impulse_response(
         if (i % 2 == 1 or i == 0)
     ]
     # t = np.linspace(0, ir_len, int(sample_rate * (ir_len / 1000)))
-    ir = np.zeros(sample_rate * ir_len)
+    ir = np.zeros(int(sample_rate * ir_len))
 
     for dl, thl, ds, ths in zip(d_l, th_l, d_s, th_s):
         l = fft_delay(dl, fs=sample_rate, time=ir_len) * thl
         s = fft_delay(ds, fs=sample_rate, time=ir_len) * ths
-        ir += l
-        ir += s
+        ir += convolve(l, resonance_l, mode="full")[: len(ir)]
+        ir += convolve(s, resonance_s, mode="full")[: len(ir)]
     return ir
 
 
