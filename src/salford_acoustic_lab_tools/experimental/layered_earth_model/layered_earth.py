@@ -133,7 +133,7 @@ class ElasticMaterial:
 # material properties from structx.com
 class Sand(ElasticMaterial):
     def __init__(self):
-        self.E_range = (5.0, 81.0)
+        self.E_range = (5.0e6, 81.0e6)
         self.ηλ_range = (0.01, 0.5)
         self.v_range = (0.15, 0.4)
         self.ημ_range = (0.01, 0.5)
@@ -152,7 +152,7 @@ class Sand(ElasticMaterial):
 
 class Silt(ElasticMaterial):
     def __init__(self):
-        self.E_range = (7.0, 21.0)
+        self.E_range = (7.0e6, 21.0e6)
         self.ηλ_range = (0.02, 0.08)
         self.v_range = (0.3, 0.35)
         self.ημ_range = (0.02, 0.08)
@@ -171,7 +171,7 @@ class Silt(ElasticMaterial):
 
 class Clay(ElasticMaterial):
     def __init__(self):
-        self.E_range = (1e6, 250e9)
+        self.E_range = (1e6, 250e6)
         self.ηλ_range = (0.03, 0.25)
         self.v_range = (0.1, 0.5)
         self.ημ_range = (0.08, 0.25)
