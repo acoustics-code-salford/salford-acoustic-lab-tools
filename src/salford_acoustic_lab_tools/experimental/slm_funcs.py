@@ -1,6 +1,7 @@
 import numpy as np
 from scipy import fft, integrate, io, signal
 from tqdm import tqdm
+
 fast_time_constant = 0.125
 slow_time_constant = 1
 p0 = 2 * 10**-5
@@ -34,8 +35,8 @@ def rms(x):
     return np.sqrt(np.mean(x**2))
 
 
-def dB(x, ref=1):
-    return 10 * np.log10(np.abs(x) / ref)
+def dB(x, base = 20, ref=1):
+    return base * np.log10(np.abs(x) / ref)
 
 
 def dB2lin(x):
