@@ -295,7 +295,7 @@ def generate_impulse_response(
     ir_len=5,
     impulse_width=10,
 ):
-    decay = np.exp(-np.linspace(0, ir_len, int(sample_rate * ir_len)) / (ir_len / 5) / material.intrinsic_damping)
+    decay = np.exp(-np.linspace(0, ir_len, int(sample_rate * ir_len)) / (ir_len / 5) / (1-material.intrinsic_damping))
     resonance_g = 0# 1.1 * np.cos(np.linspace(0, 2 * np.pi * ir_len, int(sample_rate * ir_len)) * (188)) * decay
     resonance_l = resonance_g+(np.cos(np.linspace(0, 2 * np.pi * ir_len, int(sample_rate * ir_len)) * (material.c_l/depth)) * decay) 
     resonance_s = resonance_g+(np.cos(np.linspace(0, 2 * np.pi * ir_len, int(sample_rate * ir_len)) * (material.c_s/depth)) * decay) 
