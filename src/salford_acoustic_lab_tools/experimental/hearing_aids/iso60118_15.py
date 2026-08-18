@@ -1,5 +1,8 @@
+from importlib import resources
+
 import numpy as np
 from matplotlib import pyplot as plt
+from scipy.io import wavfile
 from scipy.signal import convolve
 
 from ...feature_extraction.time_domain_features import gcc_delay
@@ -9,6 +12,32 @@ from ...weighting_filters.weighting_filters_functions import (
 from ..data_types import dB
 from ..slm_funcs import rms
 
+
+def load_audio(filename: str):
+    resource = resources.files("salford_acoustic_lab_tools.experimental.hearing_aids.audio").joinpath(filename)
+    with resources.as_file(resource) as resolved_path:
+        return wavfile.read(str(resolved_path))
+
+def ists(bitdepth = "16bit"):
+    try:
+        assert bitdepth in ["16bit", "24bit"]
+    except AssertionError:
+        raise ValueError(f"bitdepth {bitdepth} not supported. try '16bit' or '24bit'")
+    if bitdepth == "16bit":
+        return load_audio("ISTS-V1.0_60s_16bit.wav")
+    if bitdepth == "24bit":
+        return load_audio("ISTS-V1.0_60s_16bit.wav")
+
+def calibration_tone(length = "10s"):
+    try:
+        assert length in ["10s", "120s"]
+    except AssertionError:
+        raise ValueError(f"{length} not available, only '10s' or '120s'")
+    if length == "10s":
+        return load_audio("Calibration_Tone_10s_16bit.wav")
+    if length == "120s":
+        return load_audio("Calibration_Tone_120s_16bit.wav")
+    
 #NOTE: This code is very unoptimised and slow. it is intended to follow
 # BS EN 60118-15:2012 for readability and compliance with the algorithm
 # Future speed up may be possible - experimental dB class might be the issue
