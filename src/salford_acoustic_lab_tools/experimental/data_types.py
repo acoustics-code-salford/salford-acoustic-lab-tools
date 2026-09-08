@@ -205,7 +205,11 @@ class dB:
             self.scalar = 10
         elif self.type == "amplitude":
             self.scalar = 20
-        self.value = self.scalar * np.log10(np.abs(x) / self.reference)
+        try:
+            self.value = self.scalar * np.log10(np.abs(x) / self.reference)
+        except:
+            self.value = self.scalar * np.log10(np.abs(x)+1e-32 / self.reference)
+                    
         if type(x) == np.ndarray:
             self.shape = x.shape
         else:
@@ -328,7 +332,13 @@ class dB:
         return dB(np.sum(self.linear, axis = axis), self.reference, self.type)
 
     def mean(self, axis = None):
-        return dB(np.mean(self.linear, axis = None), self.reference, self.type)
+        return dB(np.mean(self.linear, axis = axis), self.reference, self.type)
+
+    def max(self, axis = None):
+        return dB(np.max(self.linear, axis = axis), self.reference, self.type)
+
+    def min(self, axis = None):
+        return dB(np.max(self.linear, axis = axis), self.reference, self.type)
 
     def copy(self):
         out = dB(self.linear, reference=self.reference, dBtype=self.type)

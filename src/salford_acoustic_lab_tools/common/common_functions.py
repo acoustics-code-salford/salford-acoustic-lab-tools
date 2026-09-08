@@ -1,7 +1,8 @@
+import h5py
 import numpy as np
 import pandas as pd
 from scipy.io import loadmat as scipy_loadmat
-import h5py
+
 
 # dB
 def dB(x, type="amplitude", ref=1):
@@ -116,6 +117,15 @@ def spectrum_to_third_octave(
     else:
         return np.round(fc, 1), np.array(third_octave).squeeze()
 
+def pad(input, window_size, direction = "end") -> np.array:
+    shortfall = window_size - input.size
+    if direction == "start":
+        return np.concatenate((np.zeros(shortfall), input))
+    if direction == "end":
+        return np.concatenate((np.zeros(shortfall), input))
+    else:
+        return np.concatenate((np.zeros(shortfall//2), input, np.zeros(shortfall//2)))
+        
 
 def unwrap(phase):
     """
