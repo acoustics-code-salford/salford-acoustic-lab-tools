@@ -10,6 +10,7 @@ from scipy.io import wavfile  # replace with soundfile
 from scipy.signal import butter, fftconvolve, lfilter, resample, resample_poly
 from scipy.signal.windows import hann
 
+from ..common import rms
 from .sine_sweeps import generate_forward_sine_sweep
 
 
@@ -64,7 +65,7 @@ def stretch_spectrum(spectrum, factor):
 
 
 # should this move to plotting? it's only relevent to harmonic distortion analysis? but it is plotting
-def plot_magnitude(x, y, return_value=False, h_no=0, fs=32000, smoothing=256):
+def plot_magnitude(x, y, return_value=False, h_no=0, fs=32000, smoothing=256, normalise = False):
     win_x = hann(len(x))
     win_y = hann(len(y))
     mag = np.abs(np.fft.rfft(x * win_x) / rms(win_x))
@@ -74,8 +75,8 @@ def plot_magnitude(x, y, return_value=False, h_no=0, fs=32000, smoothing=256):
 
     rmag = 20 * np.log10(rmag)  # / refmag)
     r_refmag = 20 * np.log10(refmag)
-
-    rmag = -(r_refmag - rmag)
+    if normalise:
+        rmag = -(r_refmag - rmag)
     f = np.fft.rfftfreq(smoothing * 2, d=1 / fs)
     if h_no == 0:
         plt.semilogx(f, rmag, label=f"harmonic {h_no}")
@@ -107,11 +108,14 @@ def thd(v1, v2, frq_step, min=200, max=8000):
     lt = frq_step < max
     idx = gt * lt
     f_window = np.where(idx)
-    v1 = np.trapz(v1[f_window], frq_step[f_window])
-
-    v2 = np.array([np.trapz(vv[f_window], frq_step[f_window]) for vv in v2])
-
-    return np.sqrt(np.sum(v2**2)) / v1 * 100
+    try:
+            v1 = np.trapz(v1[f_window], frq_step[f_window])
+            v2 = np.array([np.trapz(vv[f_window], frq_step[f_window]) for vv in v2])
+    except:
+            v1 = np.trapezoid(v1[f_window], frq_step[f_window])
+            v2 = np.array([np.trapezoid(vv[f_window], frq_step[f_window]) for vv in v2])
+            
+    return np.sqrt(np.mean(v2**2)) / v1 * 100
 
 
 def deconvolve(x, y, f1, f2, fs):
