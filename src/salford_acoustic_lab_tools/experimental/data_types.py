@@ -190,9 +190,11 @@ class dB:
         self.type = dBtype
         self.unit = "dB"
         if dBtype in ["dBFS", "dBSPL", "dBspl", "dBV", "dBv", "dBu"]:
+            print(dBtype)
             self.unit = dBtype
             self.type = "amplitude"
             self.reference = reference_levels[dBtype]
+            
         elif dBtype in ["dBw", "dBW"]:
             self.unit = dBtype
             self.type = "power"
@@ -205,10 +207,9 @@ class dB:
             self.scalar = 10
         elif self.type == "amplitude":
             self.scalar = 20
-        try:
-            self.value = self.scalar * np.log10(np.abs(x) / self.reference)
-        except:
-            self.value = self.scalar * np.log10(np.abs(x)+1e-32 / self.reference)
+            
+        v = self.scalar * np.log10(x / self.reference)
+        self.value = v
                     
         if type(x) == np.ndarray:
             self.shape = x.shape
