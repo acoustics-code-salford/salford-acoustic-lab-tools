@@ -117,13 +117,31 @@ def spectrum_to_third_octave(
     else:
         return np.round(fc, 1), np.array(third_octave).squeeze()
 
-def pad(input, window_size, direction = "end") -> np.array:
+def pad(input, window_size : int, direction : str = "end") -> np.array:
+    """_summary_
+
+    Args:
+        input (Arraylike): input signal
+        window_size (int): size of the output. must be larger than the input
+        direction (str, optional): where to put the padding, either "both", "end" or "start". Defaults to "end".
+
+    Returns:
+        np.array: _description_
+    """
+    try:
+        assert window_size > input.size
+    except AssertionError:
+        raise ValueError("window size must be greater than input size")
     shortfall = window_size - input.size
+    try:
+        assert direction in ["start", "end", "both"]
+    except AssertionError:
+        raise ValueError("direction needs to be 'start', 'end' or 'both'")
     if direction == "start":
         return np.concatenate((np.zeros(shortfall), input))
     if direction == "end":
         return np.concatenate((np.zeros(shortfall), input))
-    else:
+    if direction == "both":
         return np.concatenate((np.zeros(shortfall//2), input, np.zeros(shortfall//2)))
         
 
@@ -142,6 +160,17 @@ def unwrap(phase):
 
 
 def loadmat(path):
+    """_summary_
+
+    Args:
+        path (_type_): _description_
+
+    Raises:
+        e: _description_
+
+    Returns:
+        _type_: _description_
+    """
     try:
         return scipy_loadmat(path)
     except NotImplementedError as e:
