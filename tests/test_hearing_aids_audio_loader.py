@@ -1,4 +1,4 @@
-from salford_acoustic_lab_tools.experimental.hearing_aids import iso60118_15
+from salford_acoustic_lab_tools.hearing_aids import iso60118_15
 
 
 def test_load_audio_from_package_resources():
