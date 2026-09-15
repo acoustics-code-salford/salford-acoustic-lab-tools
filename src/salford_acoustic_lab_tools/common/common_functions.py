@@ -56,11 +56,11 @@ def rms(x, dim=None):
     """RMS of a signal
 
     Args:
-        x (_type_): _description_
+        x (Arraylike): _description_
         dim (int, optional): axis to perform calculation accross
 
     Returns:
-        _type_: rms of signal
+        float : rms of signal
     """
     if dim == None:
         return np.sqrt(np.mean(x**2))
@@ -75,11 +75,11 @@ def spectrum_to_third_octave(
     n_bands=43,
     return_pandas=False,
 ):
-    """_summary_
+    """converts a FFT based spectrum to 3rd octave values
 
     Args:
-        spectrum (_type_): real-valued positive frequency linear fft magnitude of a signal
-        freqs (_type_): frequencies of the fft bins (i.e. np.fft.rfftfreq)
+        spectrum (Arraylike): real-valued positive frequency linear fft magnitude of a signal
+        freqs (Arraylike): frequencies of the fft bins (i.e. np.fft.rfftfreq)
         min_f (int, optional): Lowest frequency to output. Defaults to 63.
         n_bands (int, optional): number of 3rd octave bands. Defaults to 43.
         return_pandas (bool, optional): If True returns pandas rather than tuple. Defaults to False.
@@ -118,7 +118,7 @@ def spectrum_to_third_octave(
         return np.round(fc, 1), np.array(third_octave).squeeze()
 
 def pad(input, window_size : int, direction : str = "end") -> np.array:
-    """_summary_
+    """pads a numpy array to have the size defined in window_size
 
     Args:
         input (Arraylike): input signal
