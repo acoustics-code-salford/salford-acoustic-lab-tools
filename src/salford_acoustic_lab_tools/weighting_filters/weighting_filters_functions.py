@@ -1,7 +1,9 @@
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, sosfreqz
+
 from ..feature_extraction import critical_bands as cb
 from .weightings import A_WEIGHTING, C_WEIGHTING, DOG_WEIGHTING
+
 
 class ThirdOctaveFilterbank:
     def __init__(self, fs):
@@ -33,12 +35,11 @@ class WeightingFilter:
         fd = 10**0.05
         f_upper = fc * fd
         f_lower = fc / fd
-        return f_lower / fs * 2, f_upper / fs * 2
+        return 2 * f_lower / fs, 2 * f_upper / fs
 
     def filter(self, x):
-        return np.sum(
-            [sosfilt(b, x) * g for b, g in zip(self.filterbank, self.levels)], axis=0
-        )
+        return np.sum([sosfilt(b, x) * g for b, g in zip(self.filterbank, self.levels)], axis = 0) * self.normalization
+        
 
     def __call__(self, x):
         return self.filter(x)
@@ -65,22 +66,27 @@ class CriticalBandFilter(WeightingFilter):
         
 
 class AWeighting(WeightingFilter):
-    def __init__(self, fs):
+    def __init__(self, fs, reference_frequency = 1000):
         self.freqs = list(A_WEIGHTING.keys())
         self.levels = 10 ** (np.array(list(A_WEIGHTING.values())) / 20)
-        self.levels /= self.levels.max()
         self.filterbank = [
             butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
             for f in self.freqs
         ]
+        responses = np.array([
+            sosfreqz(filter_, worN=[reference_frequency], fs=fs)[1][0]
+            for filter_ in self.filterbank
+        ])
+
+        combined_response = np.sum(responses * self.levels)
+        self.normalization = 1 / abs(combined_response)
         #self.Super().__init__()
-
-
+    
+    
 class CWeighting(WeightingFilter):
     def __init__(self, fs):
         self.freqs = list(C_WEIGHTING.keys())
         self.levels = 10 ** (np.array(list(C_WEIGHTING.values())) / 20)
-        self.levels /= self.levels.max()
         self.filterbank = [
             butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
             for f in self.freqs

@@ -2,6 +2,8 @@ import numpy as np
 from scipy import fft, integrate, io, signal
 from tqdm import tqdm
 
+from ..weighting_filters.weighting_filters_functions import AWeighting as AWF
+
 fast_time_constant = 0.125
 slow_time_constant = 1
 p0 = 2 * 10**-5
@@ -58,11 +60,10 @@ def time_weighted_average(input_vector, time_constant, fs):
 
 def time_weighted_average_iir(input_vector, time_constant, fs):
     try:
-        b, a = signal.butter(1, 1 / (2 * np.pi * time_constant * fs), btype="low")
-        
+        b, a = signal.butter(1, Wn = 1 / time_constant, fs=fs, btype="low")    
+        return np.sqrt(signal.lfilter(b, a, np.abs(input_vector)**2))        
     except ValueError as e:
         print(e)
-    return signal.lfilter(b, a, np.abs(input_vector**2))
 
 
 def time_weighted_average_conv(input_vector, time_constant, fs):
@@ -72,21 +73,19 @@ def time_weighted_average_conv(input_vector, time_constant, fs):
     return signal.convolve(kernel, x, method="fft") / (0.5 * (t + 1))
 
 
-def lzf(input_vector, fs):
-    return dB(1e-10+time_weighted_average(input_vector, fast_time_constant, fs), p0**2) 
+def lzf(input_vector, fs, method = "iir"):
+    if method == "integration":
+        return time_weighted_average(input_vector, fast_time_constant, fs) 
+    elif method == "iir":
+        return time_weighted_average_iir(input_vector, fast_time_constant, fs)
+    elif method == "convolution":
+        return time_weighted_average_conv(input_vector, fast_time_constant, fs)
+    else:
+        raise ValueError(f"method {method} is not supported, use 'integration', 'iir', or 'convolution'")
 
-
-def lzf_iir(input_vector, fs):
-    return dB(time_weighted_average_iir(input_vector, fast_time_constant, fs), p0**2)
-
-
-def lzf_conv(input_vector, fs):
-    return dB(time_weighted_average_conv(input_vector, fast_time_constant, fs), p0**2)
-
-
-#def laf(input_vector):
-#    a_weighted_input = signal.lfilter(a_weight[0], a_weight[1], input_vector)
-#    return dB(time_weighted_average(a_weighted_input, fast_time_constant), p0**2)
+def laf(x, fs):
+    x = AWF(fs)(x)
+    return lzf(x, fs, method = "iir")
 
 
 #def lk9f(input_vector):
