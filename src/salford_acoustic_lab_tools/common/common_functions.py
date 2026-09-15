@@ -160,16 +160,16 @@ def unwrap(phase):
 
 
 def loadmat(path):
-    """_summary_
+    """Loading of Matlab files with safe fallback to H5 for large files/new file type
 
     Args:
-        path (_type_): _description_
+        path (Pathlike): can be str or pathlib.Path
 
     Raises:
-        e: _description_
+        e: NotImplementedError
 
     Returns:
-        _type_: _description_
+        Arraylike: numpy array containing data from the MAtlab file
     """
     try:
         return scipy_loadmat(path)
