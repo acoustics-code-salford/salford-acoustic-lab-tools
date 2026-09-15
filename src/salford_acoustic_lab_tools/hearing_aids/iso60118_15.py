@@ -14,7 +14,7 @@ from ..weighting_filters.weighting_filters_functions import (
 
 
 def load_audio(filename: str):
-    resource = resources.files("salford_acoustic_lab_tools.experimental.hearing_aids.audio").joinpath(filename)
+    resource = resources.files("salford_acoustic_lab_tools.hearing_aids.audio").joinpath(filename)
     with resources.as_file(resource) as resolved_path:
         return wavfile.read(str(resolved_path))
 
