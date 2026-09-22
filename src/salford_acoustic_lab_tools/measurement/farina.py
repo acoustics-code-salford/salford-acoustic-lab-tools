@@ -5,12 +5,13 @@
 import math
 
 import numpy as np
+from librosa.effects import pitch_shift
 from matplotlib import pyplot as plt
 from scipy.io import wavfile  # replace with soundfile
 from scipy.signal import butter, fftconvolve, lfilter, resample, resample_poly
 from scipy.signal.windows import hann
 
-from ..common import rms
+from ..common import pad, rms
 from .sine_sweeps import generate_forward_sine_sweep
 
 
@@ -137,7 +138,7 @@ def deconvolve(x, y, f1, f2, fs):
 
 
 def separate_impulses(
-    ir, f1, f2, T=15, preroll=0.1, fs=32000, window_size=0.05, plot=False
+    ir, f1, f2, T=15, preroll=0.1, fs=48000, window_size=0.05, plot=False, resample = False
 ):
     peak = np.abs(ir).max()
 
@@ -157,7 +158,8 @@ def separate_impulses(
         start = int(first_peak - time_deltas[i])
         end = int(first_peak - time_deltas[i - 1])
         harmonic = ir[start:end]
-        harmonic = resample_poly(harmonic, i + 1, 1) / (i + 1)
+        if resample:
+            harmonic = resample_poly(harmonic, i + 1, 1) / (i + 1)
 
         if len(harmonic) < len(impulses[0]):
             harmonic = np.concatenate(
@@ -175,3 +177,35 @@ def separate_impulses(
         return impulses, v1
     else:
         return impulses
+
+def volterra_convolve(signal, impulses, fs = 48000, max_harmonic = 11, anti_aliasing = .99):
+    aa_filter = butter(4, anti_aliasing, "low")
+
+    harmonic_signal = None
+    for harmonic, impulse in enumerate(impulses[:max_harmonic]):
+        if harmonic == 0:
+            harmonic_signal = lfilter(aa_filter[0], aa_filter[1], fftconvolve(signal, impulse))
+            continue
+        
+        shifted = fftconvolve((signal ** (harmonic+1)), impulse, mode = "full")
+        shifted = lfilter(aa_filter[0], aa_filter[1], shifted)
+        harmonic_signal += shifted
+    return harmonic_signal
+
+def taylor_convolve(signal, impulses, fs = 48000, max_harmonic = 5, anti_aliasing = .8):
+    aa_filter = butter(4, anti_aliasing, "low")
+    harmonic_signal = []
+    for harmonic, impulse in enumerate(impulses[:max_harmonic]):
+        if harmonic == 0:
+            harmonic_signal.append(signal)
+            continue
+        semitones = 12 * np.log2(harmonic+1)
+        #shifted = lfilter(aa_filter[0], aa_filter[1], pitch_shift(y = signal, sr = fs, n_steps=semitones)) * (harmonic+1)
+        shifted = (signal ** (harmonic+1)) * (harmonic+1)
+        shifted -= shifted.mean()
+        harmonic_signal.append(shifted * np.abs(impulse).max())
+    return lfilter(aa_filter[0], aa_filter[1], np.sum(harmonic_signal, axis = 0))
+
+def signed_max(x):
+    sgn = np.sign(x[np.abs(x)==np.abs(x).max()])
+    return (np.abs(x).max() * sgn).item()
