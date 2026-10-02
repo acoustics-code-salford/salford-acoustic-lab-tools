@@ -106,10 +106,11 @@ class DogWeighting(WeightingFilter):
         self.Super().__init__()
 
 
-class OuterEarFilter:
-    """Outer ear filter based on ECMA418-2 2025"""
+class AuditoryFilter:
+    """Auditory filter based on ECMA418-2 2025"""
 
     def __init__(self):
+        self.fs = 48000
         self.coeffs = {
             1: {"b": [1.015896, -1.925299, 0.922188], "a": [1, -1.925299, 0.938014]},
             2: {"b": [0.958943, -1.806088, 0.876439], "a": [1, -1.806088, 0.835382]},
@@ -120,6 +121,21 @@ class OuterEarFilter:
             7: {"b": [0.988029, -1.912434, 0.926132], "a": [1, -1.912434, 0.914161]},
             8: {"b": [1.952238, 0.162320, -0.667994], "a": [1, 0.162320, 0.284244]},
         }
+    def frequency_response(self, soundfield="direct", points=4096):
+        if soundfield == "direct":
+            start = 0
+        elif soundfield == "diffuse":
+            start = 2
+        else:
+            raise ValueError(f"soundfield {soundfield} is not supported")
+
+        frequencies = np.linspace(0, self.fs / 2, points)
+        sections = np.array([
+            k["b"] + k["a"]
+            for k in list(self.coeffs.values())[start:]
+        ])
+
+        return sosfreqz(sections, worN=frequencies, fs=self.fs)
 
     def filter(self, x, soundfield="direct"):
         if soundfield == "direct":
@@ -129,11 +145,26 @@ class OuterEarFilter:
         else:
             raise ValueError(f"soundfield {soundfield} is not supported")
         for k in list(self.coeffs.values())[start:]:
-
             x = sosfilt(np.concatenate([k["b"], k["a"]]), x)
-
         return x
 
+
+def ThirdOctaveAuditoryFilter(WeightingFilter):
+    def __init__(self, fs, reference_frequency = 1000):
+        self.freqs = list(A_WEIGHTING.keys())
+        f, z = AuditoryFilter().frequency_response(points = 24000)
+        self.levels = [np.abs(z[f.astype(int) == int(k)]) for k in A_WEIGHTING.keys()]
+        self.filterbank = [
+            butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
+            for f in self.freqs
+        ]
+        responses = np.array([
+            sosfreqz(filter_, worN=[reference_frequency], fs=fs)[1][0]
+            for filter_ in self.filterbank
+        ])
+
+        combined_response = np.sum(responses * self.levels)
+        self.normalization = 1 / abs(combined_response)
 
 def C_weighting(sig, fs):
     # TODO!

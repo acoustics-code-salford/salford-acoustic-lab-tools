@@ -1,7 +1,4 @@
-import h5py
 import numpy as np
-import pandas as pd
-from scipy.io import loadmat as scipy_loadmat
 
 
 # dB
@@ -105,6 +102,8 @@ def spectrum_to_third_octave(
             )
         )
     if return_pandas:
+        import pandas as pd
+
         third_oct = pd.DataFrame(
             [
                 np.round(fc, 1),
@@ -171,6 +170,9 @@ def loadmat(path):
     Returns:
         Arraylike: numpy array containing data from the MAtlab file
     """
+    import h5py
+    from scipy.io import loadmat as scipy_loadmat
+
     try:
         return scipy_loadmat(path)
     except NotImplementedError as e:

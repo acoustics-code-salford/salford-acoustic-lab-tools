@@ -1,6 +1,4 @@
 import numpy as np
-from librosa.feature import melspectrogram
-from matplotlib import pyplot as plt
 from scipy.io import wavfile
 from scipy.signal import butter, chirp, lfilter, resample_poly
 
@@ -35,6 +33,9 @@ def generate_inverse_filter(f1, f2, fs=48000, T=15, level=-12):
 
 
 if __name__ == "__main__":
+    from librosa.feature import melspectrogram
+    from matplotlib import pyplot as plt
+
     fs = 32000
     f1 = 1
     f2 = 16000

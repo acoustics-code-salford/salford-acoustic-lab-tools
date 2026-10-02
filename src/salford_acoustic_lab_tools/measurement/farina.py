@@ -5,8 +5,6 @@
 import math
 
 import numpy as np
-from librosa.effects import pitch_shift
-from matplotlib import pyplot as plt
 from scipy.io import wavfile  # replace with soundfile
 from scipy.signal import butter, fftconvolve, lfilter, resample, resample_poly
 from scipy.signal.windows import hann
@@ -67,6 +65,8 @@ def stretch_spectrum(spectrum, factor):
 
 # should this move to plotting? it's only relevent to harmonic distortion analysis? but it is plotting
 def plot_magnitude(x, y, return_value=False, h_no=0, fs=32000, smoothing=256, normalise = False):
+    from matplotlib import pyplot as plt
+
     win_x = hann(len(x))
     win_y = hann(len(y))
     mag = np.abs(np.fft.rfft(x * win_x) / rms(win_x))
