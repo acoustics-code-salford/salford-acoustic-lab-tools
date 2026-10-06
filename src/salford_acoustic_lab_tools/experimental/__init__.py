@@ -4,9 +4,10 @@ from .._lazy import resolve_attribute as _resolve_attribute
 _EXPORTS = {
 	"hearing_models": (".hearing_models", None),
 	"loudness": (".hearing_models.loudness", None),
+	"layered_earth_model" : (".layered_earth_model.layered_earth", None)
 }
 
-__all__ = ["loudness"]
+__all__ = ["loudness", "layered_earth_model"]
 
 
 def __getattr__(name):

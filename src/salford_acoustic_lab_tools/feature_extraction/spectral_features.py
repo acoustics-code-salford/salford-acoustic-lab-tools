@@ -4,10 +4,9 @@ from scipy.signal import hilbert, resample
 from ..common.common_functions import dB, unwrap
 
 
-def moore_glasberg(x, c=1, a=0.02, threshold=2e-5):
-    p0 = 2e-5
-    return c * ((x**2 / p0**2) ** a - (threshold**2 / p0**2) ** a)
-
+def moore_glasberg(x, c=1/.5469, a=0.02, threshold=2e-5):
+    E = x/2e-5
+    return c * (E/1.04e6)**.5
 
 def instantaneous_frequency(x, fs=16000):
     """
