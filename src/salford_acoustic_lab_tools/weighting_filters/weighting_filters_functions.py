@@ -149,11 +149,11 @@ class AuditoryFilter:
         return x
 
 
-def ThirdOctaveAuditoryFilter(WeightingFilter):
-    def __init__(self, fs, reference_frequency = 1000):
+class ThirdOctaveAuditoryFilter(WeightingFilter):
+    def __init__(self, fs=48000, reference_frequency = 1000):
         self.freqs = list(A_WEIGHTING.keys())
         f, z = AuditoryFilter().frequency_response(points = 24000)
-        self.levels = [np.abs(z[f.astype(int) == int(k)]) for k in A_WEIGHTING.keys()]
+        self.levels = [np.abs(z[f.astype(int) == int(k)]).item() for k in A_WEIGHTING.keys()]
         self.filterbank = [
             butter(1, self.calculate_bands(f, fs), btype="band", output="sos")
             for f in self.freqs
