@@ -11,9 +11,8 @@ from .critical_bands import (
     upper_band_limit,
 )
 
-
-def discrete_tone_level(x):
-    pass
+# def discrete_tone_level(x):
+#    pass
 
 
 def prominence(L, f):
